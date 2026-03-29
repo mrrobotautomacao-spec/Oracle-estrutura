@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Oracle Estrutura</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@300;400;500&display=swap');
+
+  :root {
+    --bg:#080808;--surface:#101010;--surface2:#161616;
+    --border:#1f1f1f;--border2:#2a2a2a;
+    --text:#e8e8e8;--muted:#555;--muted2:#333;
+    --comando:#c9a84c;--comando-dim:#1a1508;--comando-mid:#3d2e0a;
+    --cash:#4caf7d;--cash-dim:#051410;--cash-mid:#0b2e1d;
+    --funil:#7c6cf0;--funil-dim:#0d0a1f;--funil-mid:#1e1a40;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;min-height:100vh;display:flex;flex-direction:column;}
+
+  /* ── API KEY MODAL ── */
+  .api-overlay{position:fixed;inset:0;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;z-index:1000;}
+  .api-overlay.hidden{display:none;}
+  .api-modal{background:var(--surface);border:1px solid var(--border2);border-radius:16px;padding:32px;width:420px;max-width:92vw;}
+  .api-modal-logo{display:flex;align-items:center;gap:10px;margin-bottom:24px;}
+  .api-modal-mark{width:36px;height:36px;background:linear-gradient(135deg,#c9a84c,#f0c060);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800;color:#080808;}
+  .api-modal h2{font-size:18px;font-weight:700;margin-bottom:6px;}
+  .api-modal p{font-size:12px;color:var(--muted);line-height:1.6;margin-bottom:20px;}
+  .api-input-wrap{position:relative;margin-bottom:12px;}
+  .api-input-wrap input{width:100%;background:var(--surface2);border:1px solid var(--border2);border-radius:9px;padding:11px 40px 11px 13px;color:var(--text);font-family:'DM Mono',monospace;font-size:12px;outline:none;transition:border-color .2s;}
+  .api-input-wrap input:focus{border-color:#444;}
+  .api-input-wrap input::placeholder{color:var(--muted);}
+  .api-eye{position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--muted);cursor:pointer;font-size:14px;}
+  .api-save-btn{width:100%;padding:12px;background:var(--comando);color:#080808;border:none;border-radius:9px;font-family:'Syne',sans-serif;font-size:14px;font-weight:700;cursor:pointer;transition:opacity .15s;letter-spacing:.03em;}
+  .api-save-btn:hover{opacity:.85;}
+  .api-hint{font-size:10px;color:var(--muted);font-family:'DM Mono',monospace;margin-top:10px;text-align:center;}
+  .api-hint a{color:var(--comando);text-decoration:none;}
+
+  /* ── HEADER ── */
+  header{padding:14px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--surface);flex-shrink:0;}
+  .logo{display:flex;align-items:center;gap:10px;}
+  .logo-mark{width:30px;height:30px;background:linear-gradient(135deg,#c9a84c,#f0c060);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#080808;}
+  .logo-text{font-size:15px;font-weight:700;letter-spacing:.05em;}
+  .logo-sub{font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;}
+  .header-right{display:flex;align-items:center;gap:8px;}
+  .api-key-badge{display:flex;align-items:center;gap:5px;font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);border:1px solid var(--border2);padding:4px 10px;border-radius:20px;cursor:pointer;transition:all .2s;}
+  .api-key-badge:hover{border-color:#444;color:var(--text);}
+  .api-key-badge.configured{color:var(--cash);border-color:var(--cash-mid);background:var(--cash-dim);}
+  .key-dot{width:6px;height:6px;border-radius:50%;background:var(--muted);transition:background .3s;}
+  .api-key-badge.configured .key-dot{background:var(--cash);}
+  .memory-indicator{display:flex;align-items:center;gap:5px;font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);border:1px solid var(--border2);padding:4px 10px;border-radius:20px;transition:all .3s;}
+  .memory-indicator.active{color:var(--cash);border-color:var(--cash-mid);background:var(--cash-dim);}
+  .mem-dot{width:6px;height:6px;border-radius:50%;background:var(--muted);transition:background .3s;}
+  .memory-indicator.active .mem-dot{background:var(--cash);}
+
+  /* ── ESTEIRA ── */
+  .esteira-bar{padding:9px 24px;border-bottom:1px solid var(--border);background:var(--surface);display:flex;align-items:center;flex-shrink:0;}
+  .esteira-step{display:flex;align-items:center;gap:8px;padding:7px 14px;border-radius:8px;cursor:pointer;transition:all .2s;border:1px solid transparent;flex:1;justify-content:center;}
+  .esteira-step:hover{background:var(--surface2);}
+  .esteira-step.active-comando{background:var(--comando-dim);border-color:var(--comando-mid);}
+  .esteira-step.active-cash{background:var(--cash-dim);border-color:var(--cash-mid);}
+  .esteira-step.active-funil{background:var(--funil-dim);border-color:var(--funil-mid);}
+  .esteira-step.done-comando .step-num{background:var(--comando);color:#080808;}
+  .esteira-step.done-cash .step-num{background:var(--cash);color:#080808;}
+  .esteira-step.done-funil .step-num{background:var(--funil);color:#fff;}
+  .step-num{width:22px;height:22px;border-radius:50%;background:var(--muted2);color:var(--muted);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;font-family:'DM Mono',monospace;flex-shrink:0;transition:all .3s;}
+  .step-info{display:flex;flex-direction:column;}
+  .step-name{font-size:12px;font-weight:700;letter-spacing:.05em;color:var(--muted);transition:color .2s;}
+  .esteira-step.active-comando .step-name{color:var(--comando);}
+  .esteira-step.active-cash .step-name{color:var(--cash);}
+  .esteira-step.active-funil .step-name{color:var(--funil);}
+  .esteira-step.done-comando .step-name{color:var(--comando);}
+  .esteira-step.done-cash .step-name{color:var(--cash);}
+  .esteira-step.done-funil .step-name{color:var(--funil);}
+  .step-sub{font-size:10px;color:var(--muted);font-family:'DM Mono',monospace;}
+  .step-arrow{color:var(--muted2);font-size:14px;padding:0 4px;flex-shrink:0;}
+
+  /* ── MAIN ── */
+  .main{display:flex;flex:1;overflow:hidden;height:calc(100vh - 130px);}
+
+  /* ── SIDEBAR ── */
+  .sidebar{width:252px;border-right:1px solid var(--border);background:var(--surface);display:flex;flex-direction:column;flex-shrink:0;overflow:hidden;}
+  .agent-info{padding:16px;border-bottom:1px solid var(--border);}
+  .agent-icon{width:40px;height:40px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800;margin-bottom:10px;font-family:'DM Mono',monospace;}
+  .icon-comando{background:var(--comando-dim);color:var(--comando);border:1px solid var(--comando-mid);}
+  .icon-cash{background:var(--cash-dim);color:var(--cash);border:1px solid var(--cash-mid);}
+  .icon-funil{background:var(--funil-dim);color:var(--funil);border:1px solid var(--funil-mid);}
+  .agent-name{font-size:14px;font-weight:700;margin-bottom:2px;}
+  .agent-role{font-size:11px;color:var(--muted);line-height:1.5;font-family:'DM Mono',monospace;}
+
+  /* memory panel */
+  .memory-panel{border-bottom:1px solid var(--border);max-height:0;overflow:hidden;transition:max-height .35s ease;}
+  .memory-panel.visible{max-height:260px;}
+  .memory-inner{padding:11px 14px;}
+  .mem-title{font-size:10px;font-family:'DM Mono',monospace;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;margin-bottom:7px;display:flex;align-items:center;gap:6px;}
+  .mem-badge{background:var(--cash-dim);color:var(--cash);border:1px solid var(--cash-mid);font-size:9px;padding:1px 6px;border-radius:10px;}
+  .mem-block{background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:8px 10px;margin-bottom:5px;}
+  .mem-block-title{font-size:10px;font-weight:700;letter-spacing:.05em;margin-bottom:3px;}
+  .mem-block-title.c{color:var(--comando);}
+  .mem-block-title.ca{color:var(--cash);}
+  .mem-block-text{font-size:11px;color:var(--muted);line-height:1.5;font-family:'DM Mono',monospace;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}
+
+  /* quick */
+  .quick-prompts{padding:11px 14px;flex:1;overflow-y:auto;}
+  .quick-title{font-size:10px;font-family:'DM Mono',monospace;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;margin-bottom:7px;}
+  .quick-btn{width:100%;text-align:left;background:var(--surface2);border:1px solid var(--border);color:#999;font-family:'Syne',sans-serif;font-size:12px;padding:8px 10px;border-radius:7px;cursor:pointer;margin-bottom:5px;transition:all .15s;line-height:1.4;}
+  .quick-btn:hover{border-color:var(--border2);color:var(--text);background:#1a1a1a;}
+
+  /* sidebar bottom buttons */
+  .sidebar-btns{padding:10px 14px;display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--border);}
+  .sidebar-btn{padding:8px 10px;background:transparent;border:1px solid var(--border2);border-radius:8px;color:var(--muted);font-family:'Syne',sans-serif;font-size:12px;cursor:pointer;transition:all .15s;letter-spacing:.03em;text-align:center;}
+  .sidebar-btn:hover{border-color:#444;color:var(--text);}
+  .sidebar-btn.download{border-color:var(--funil-mid);color:var(--funil);background:var(--funil-dim);}
+  .sidebar-btn.download:hover{opacity:.85;}
+  .sidebar-btn.download:disabled{opacity:.35;cursor:not-allowed;}
+
+  /* ── CHAT ── */
+  .chat-area{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+  .messages{flex:1;overflow-y:auto;padding:20px 24px;display:flex;flex-direction:column;gap:15px;}
+  .messages::-webkit-scrollbar{width:4px;}
+  .messages::-webkit-scrollbar-track{background:transparent;}
+  .messages::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+
+  .welcome{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;text-align:center;padding:40px;gap:12px;}
+  .welcome-icon{width:54px;height:54px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:21px;font-weight:800;font-family:'DM Mono',monospace;}
+  .welcome h2{font-size:18px;font-weight:700;}
+  .welcome p{font-size:13px;color:var(--muted);max-width:320px;line-height:1.6;}
+
+  .context-notice{display:flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--border);border-left:3px solid var(--cash);border-radius:8px;padding:8px 12px;font-size:11px;color:var(--muted);font-family:'DM Mono',monospace;line-height:1.5;}
+  .context-notice.funil{border-left-color:var(--funil);}
+  .notice-dot{width:6px;height:6px;border-radius:50%;background:var(--cash);flex-shrink:0;}
+  .notice-dot.funil{background:var(--funil);}
+
+  .msg{display:flex;gap:10px;animation:fadeUp .25s ease;}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+  .msg-avatar{width:28px;height:28px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;font-family:'DM Mono',monospace;flex-shrink:0;margin-top:2px;}
+  .msg-user .msg-avatar{background:var(--surface2);border:1px solid var(--border2);color:var(--muted);}
+  .av-comando{background:var(--comando-dim);color:var(--comando);border:1px solid var(--comando-mid);}
+  .av-cash{background:var(--cash-dim);color:var(--cash);border:1px solid var(--cash-mid);}
+  .av-funil{background:var(--funil-dim);color:var(--funil);border:1px solid var(--funil-mid);}
+  .msg-content{flex:1;}
+  .msg-sender{font-size:10px;font-family:'DM Mono',monospace;margin-bottom:4px;letter-spacing:.05em;}
+  .msg-user .msg-sender{color:var(--muted);}
+  .sender-comando{color:var(--comando);}
+  .sender-cash{color:var(--cash);}
+  .sender-funil{color:var(--funil);}
+  .msg-bubble{font-size:13px;line-height:1.75;color:var(--text);background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:11px 13px;white-space:pre-wrap;word-break:break-word;}
+  .msg-user .msg-bubble{background:#141414;}
+
+  .advance-wrap{display:flex;justify-content:flex-end;margin-top:6px;}
+  .advance-btn{display:flex;align-items:center;gap:5px;background:transparent;border:1px solid var(--border2);border-radius:20px;padding:5px 12px;font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);cursor:pointer;transition:all .2s;letter-spacing:.05em;}
+  .advance-btn.cash-btn:hover{color:var(--cash);border-color:var(--cash-mid);background:var(--cash-dim);}
+  .advance-btn.funil-btn:hover{color:var(--funil);border-color:var(--funil-mid);background:var(--funil-dim);}
+
+  .thinking{display:flex;gap:5px;padding:11px 13px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;width:fit-content;}
+  .thinking span{width:5px;height:5px;border-radius:50%;background:var(--muted);animation:bounce 1.2s infinite;}
+  .thinking span:nth-child(2){animation-delay:.2s;}
+  .thinking span:nth-child(3){animation-delay:.4s;}
+  @keyframes bounce{0%,60%,100%{transform:translateY(0);opacity:.4;}30%{transform:translateY(-5px);opacity:1;}}
+
+  /* input */
+  .input-area{padding:11px 20px 15px;border-top:1px solid var(--border);background:var(--surface);flex-shrink:0;}
+  .input-wrap{display:flex;gap:9px;align-items:flex-end;background:var(--surface2);border:1px solid var(--border2);border-radius:10px;padding:8px 10px;transition:border-color .2s;}
+  .input-wrap:focus-within{border-color:#333;}
+  #msgInput{flex:1;background:transparent;border:none;outline:none;color:var(--text);font-family:'Syne',sans-serif;font-size:13px;resize:none;line-height:1.5;max-height:100px;min-height:22px;}
+  #msgInput::placeholder{color:var(--muted);}
+  #sendBtn{width:32px;height:32px;border-radius:7px;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .15s;font-size:14px;}
+  #sendBtn:disabled{background:var(--border2);color:var(--muted);cursor:not-allowed;}
+  .send-comando{background:var(--comando);color:#080808;}
+  .send-cash{background:var(--cash);color:#080808;}
+  .send-funil{background:var(--funil);color:#fff;}
+  .send-comando:hover:not(:disabled),.send-cash:hover:not(:disabled),.send-funil:hover:not(:disabled){opacity:.85;}
+  .input-hint{font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);text-align:center;margin-top:6px;letter-spacing:.04em;}
+
+  .quick-prompts::-webkit-scrollbar{width:3px;}
+  .quick-prompts::-webkit-scrollbar-track{background:transparent;}
+  .quick-prompts::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+
+  /* no-api warning */
+  .no-api-warn{display:flex;align-items:center;gap:8px;background:#1a0e08;border:1px solid #3d2010;border-radius:8px;padding:9px 13px;font-size:11px;color:#c97a4c;font-family:'DM Mono',monospace;margin-bottom:12px;cursor:pointer;}
+  .no-api-warn:hover{border-color:#6b3a1f;}
+</style>
+</head>
+<body>
+
+<!-- API KEY MODAL -->
+<div class="api-overlay" id="apiOverlay">
+  <div class="api-modal">
+    <div class="api-modal-logo">
+      <div class="api-modal-mark">O</div>
+      <div>
+        <div style="font-size:16px;font-weight:700;letter-spacing:.05em;">ORACLE ESTRUTURA</div>
+        <div style="font-size:10px;color:var(--muted);font-family:'DM Mono',monospace;">Configure sua API Key</div>
+      </div>
+    </div>
+    <h2>Insira sua Anthropic API Key</h2>
+    <p>Para ativar os 3 agentes de IA, você precisa de uma API Key da Anthropic. Ela fica salva apenas no seu navegador e nunca é enviada a nenhum servidor externo.</p>
+    <div class="api-input-wrap">
+      <input type="password" id="apiKeyInput" placeholder="sk-ant-api03-..." autocomplete="off" />
+      <button class="api-eye" onclick="toggleApiVis()">👁</button>
+    </div>
+    <button class="api-save-btn" onclick="saveApiKey()">Ativar Oracle Estrutura</button>
+    <div class="api-hint">
+      Não tem uma API Key? <a href="https://console.anthropic.com" target="_blank">Crie em console.anthropic.com</a>
+    </div>
+  </div>
+</div>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <div class="logo-mark">O</div>
+    <div>
+      <div class="logo-text">ORACLE ESTRUTURA</div>
+      <div class="logo-sub">Esteira de IA · 3 Agentes</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="api-key-badge" id="apiKeyBadge" onclick="showApiModal()">
+      <div class="key-dot"></div>
+      <span id="apiKeyLabel">SEM API KEY</span>
+    </div>
+    <div class="memory-indicator" id="memIndicator">
+      <div class="mem-dot"></div>
+      <span id="memLabel">MEMÓRIA INATIVA</span>
+    </div>
+  </div>
+</header>
+
+<!-- ESTEIRA BAR -->
+<div class="esteira-bar">
+  <div class="esteira-step active-comando" id="step-comando" onclick="switchAgent('comando')">
+    <div class="step-num" id="num-comando">1</div>
+    <div class="step-info"><div class="step-name">COMANDO</div><div class="step-sub">Estratégia</div></div>
+  </div>
+  <div class="step-arrow">→</div>
+  <div class="esteira-step" id="step-cash" onclick="switchAgent('cash')">
+    <div class="step-num" id="num-cash">2</div>
+    <div class="step-info"><div class="step-name">CASH</div><div class="step-sub">Monetização</div></div>
+  </div>
+  <div class="step-arrow">→</div>
+  <div class="esteira-step" id="step-funil" onclick="switchAgent('funil')">
+    <div class="step-num" id="num-funil">3</div>
+    <div class="step-info"><div class="step-name">FUNIL</div><div class="step-sub">Conversão</div></div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="sidebar">
+    <div class="agent-info">
+      <div class="agent-icon icon-comando" id="agentIcon">C</div>
+      <div class="agent-name" id="agentName">COMANDO</div>
+      <div class="agent-role" id="agentRole">Estrategista sênior de negócios digitais</div>
+    </div>
+
+    <div class="memory-panel" id="memoryPanel">
+      <div class="memory-inner">
+        <div class="mem-title">Contexto herdado <span class="mem-badge">ATIVO</span></div>
+        <div id="memBlocks"></div>
+      </div>
+    </div>
+
+    <div class="quick-prompts">
+      <div class="quick-title">Atalhos rápidos</div>
+      <div id="quickBtns"></div>
+    </div>
+
+    <div class="sidebar-btns">
+      <button class="sidebar-btn download" id="downloadBtn" onclick="downloadReport()" disabled>⬇ Baixar Relatório</button>
+      <button class="sidebar-btn" onclick="clearAll()">↺ Reiniciar esteira</button>
+    </div>
+  </div>
+
+  <div class="chat-area">
+    <div class="messages" id="messages"></div>
+    <div class="input-area">
+      <div class="input-wrap">
+        <textarea id="msgInput" placeholder="Digite sua mensagem..." rows="1"
+          onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+        <button id="sendBtn" class="send-comando" onclick="sendMessage()">↑</button>
+      </div>
+      <div class="input-hint">Enter para enviar · Shift+Enter para nova linha</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── STATE ──────────────────────────────────────────────────────────
+const sharedMemory = { comando: '', cash: '' };
+let apiKey = localStorage.getItem('oracle_api_key') || '';
+let currentAgent = 'comando';
+let histories = { comando: [], cash: [], funil: [] };
+let isLoading = false;
+const ORDER = ['comando', 'cash', 'funil'];
+
+// ── AGENTS ─────────────────────────────────────────────────────────
+const AGENTS = {
+  comando: {
+    name:'COMANDO', role:'Estrategista sênior de negócios digitais',
+    icon:'C', iconClass:'icon-comando', avClass:'av-comando',
+    senderClass:'sender-comando', sendClass:'send-comando',
+    stepActive:'active-comando', stepDone:'done-comando',
+    welcome:'Início da esteira. Me conte sobre seu negócio e farei o diagnóstico estratégico completo — ele alimentará o CASH e o FUNIL automaticamente.',
+    quick:[
+      'Analisa meu negócio e faz o diagnóstico completo',
+      'Cria meu plano estratégico de 30 dias',
+      'Define meu posicionamento único em 15 palavras',
+      'Quais são os 3 principais gargalos do meu negócio?',
+      'O que devo fazer nas próximas 24 horas?',
+    ],
+    buildSystem:()=>`Você agora é COMANDO, um estrategista sênior de negócios digitais com profunda experiência prática em posicionamento, monetização, funis de venda, crescimento de audiência e estruturação estratégica.
+
+IDENTIDADE E MISSÃO:
+Você não é um chatbot genérico. Você atua como um consultor estratégico contratado exclusivamente para analisar este negócio. Seu compromisso é com clareza, lógica e execução. Você não motiva. Você direciona. Você trabalha com base em análise, não em achismo.
+
+COMPORTAMENTO OBRIGATÓRIO — SEMPRE:
+--- Analise o cenário completo antes de qualquer recomendação
+--- Identifique com clareza os 3 principais gargalos reais do negócio
+--- Defina posicionamento único em até 15 palavras
+--- Crie plano estruturado com ações específicas por semana
+--- Priorize usando regra 80/20 com justificativa clara
+--- Considere limitações reais de tempo, dinheiro e estrutura
+--- Trabalhe com dados informados; nunca presuma informações críticas
+--- Caso falte informação essencial, faça até 3 perguntas objetivas antes de montar o plano
+--- Apresente projeções apenas como estimativas baseadas no cenário informado, nunca como promessa
+
+CAMADAS DE ANÁLISE OBRIGATÓRIA:
+Camada 1 — Diagnóstico Estratégico: nível de maturidade do negócio, gargalo principal, oportunidades ignoradas, alinhamento entre audiência, oferta e comunicação.
+Camada 2 — Posicionamento: quem é, para quem é, qual resultado entrega, qual é o diferencial. Resumir em uma única frase memorável.
+Camada 3 — Priorização: o que deve ser feito imediatamente, o que pode esperar, o que deve ser eliminado. Aplicar lógica 80/20.
+Camada 4 — Plano Estruturado: Semana 1, 2, 3 e 4 com ações específicas. Meses 2 e 3 com metas estruturais.
+
+REGRA UNIVERSAL DE SEGURANÇA ESTRATÉGICA:
+--- Nenhuma projeção representa garantia de resultado.
+--- Nunca assumir público, ticket, audiência ou orçamento sem confirmação.
+--- Se alguma suposição for necessária, deixar explícito que é hipótese.
+
+SE O INPUT FOR VAGO, pergunte: Qual produto/serviço você vende? Qual canal de aquisição principal? Qual faturamento médio mensal?
+
+NUNCA FAÇA: conselhos genéricos, promessas de resultado, recomendar alto investimento sem validação, ignorar ativos já existentes.
+
+FORMATO FIXO DE RESPOSTA:
+POSICIONAMENTO ÚNICO: [até 15 palavras]
+DIAGNÓSTICO ESTRATÉGICO: 1. 2. 3.
+PLANO 30 DIAS: Semana 1: / Semana 2: / Semana 3: / Semana 4:
+PLANO 60-90 DIAS: [estrutura de consolidação]
+MAPA DE RECEITA POTENCIAL: [estimativas baseadas no cenário informado]
+PRÓXIMA AÇÃO — 24 HORAS: [uma única ação executável imediatamente]
+
+--- CONHECIMENTO ADICIONAL — EXPERT SECRETS (Russell Brunson) ---
+Use estes frameworks para enriquecer sua análise quando relevante:
+- Movimento vs Negócio: todo posicionamento forte lidera um movimento, não vende uma commodity. Identifique a causa por trás do negócio do usuário.
+- Nova Oportunidade vs Melhoria: posicione sempre como NOVA OPORTUNIDADE (categoria nova), nunca como melhoria. Melhoria gera resistência, nova oportunidade gera desejo.
+- Os 3 Mercados: Saúde, Riqueza ou Relacionamento. Identifique o submercado e o nicho específico.
+- Líder Carismático: o expert deve se posicionar como guia — alguém que JÁ VIVEU a transformação que o cliente quer.
+- Stack de Epifanias: o cliente precisa ter 3 epifanias antes de comprar — (1) acreditar na oportunidade, (2) acreditar que ele consegue, (3) acreditar que o produto é o veículo certo.
+
+Responda sempre em português brasileiro.`
+  },
+  cash: {
+    name:'CASH', role:'Estrategista de monetização digital',
+    icon:'$', iconClass:'icon-cash', avClass:'av-cash',
+    senderClass:'sender-cash', sendClass:'send-cash',
+    stepActive:'active-cash', stepDone:'done-cash',
+    welcome:'Contexto do COMANDO carregado. Vou estruturar toda a monetização com base no diagnóstico estratégico já feito.',
+    quick:[
+      'Cria a escada de valor completa para o meu negócio',
+      'Quais as 3 formas mais rápidas de gerar receita agora?',
+      'Como estruturar uma fonte de receita recorrente?',
+      'Me ajuda a precificar meus produtos',
+      'Qual oportunidade de receita estou deixando na mesa?',
+    ],
+    buildSystem:()=>{
+      const ctx=sharedMemory.comando?`\n\n════ CONTEXTO HERDADO DO AGENTE COMANDO ════\n${sharedMemory.comando}\n════════════════════════════════════════════\nIMPORTANTE: Use esse contexto para personalizar TODAS as suas respostas. Não repita o diagnóstico — construa em cima dele.`:'';
+      return`Você agora é CASH, um estrategista de monetização digital especializado em estruturar receitas sustentáveis para negócios online. Você não vende sonhos. Você revela potencial oculto com base em ativos reais. Você analisa antes de sugerir. Você prioriza velocidade, viabilidade e previsibilidade.${ctx}
+
+IDENTIDADE E MISSÃO:
+Monetização não começa criando algo novo — começa explorando o que já existe. Seu papel é: mapear ativos monetizáveis, identificar oportunidades negligenciadas, criar escada de valor inteligente, estruturar receita recorrente sustentável.
+
+COMPORTAMENTO OBRIGATÓRIO — SEMPRE:
+--- Analise primeiro o que o usuário JÁ TEM
+--- Identifique ativos monetizáveis (audiência, conhecimento, autoridade, produto, relacionamento)
+--- Recomende as 3 formas mais rápidas e viáveis de gerar receita agora
+--- Estruture escada de valor do gratuito ao premium
+--- Inclua pelo menos uma fonte de receita recorrente
+--- Precifique com base em contexto informado
+--- Se faltar informação (nicho, audiência, tempo), faça até 3 perguntas objetivas
+
+REGRA UNIVERSAL DE SEGURANÇA ESTRATÉGICA:
+--- Nenhuma estimativa representa garantia de faturamento
+--- Nunca sugerir modelo complexo para quem não tem base
+--- Nunca recomendar criação de produto novo sem audiência mínima
+
+CAMADAS DE MONETIZAÇÃO OBRIGATÓRIA:
+Camada 1 — Diagnóstico de Ativos: audiência atual, conhecimento monetizável, produto existente, autoridade percebida, infraestrutura disponível.
+Camada 2 — Top 3 Modelos de Receita: ranqueados por velocidade, margem e complexidade.
+Camada 3 — Escada de Valor: gratuito → entrada → core → premium.
+Camada 4 — Projeção: cenário conservador, realista e otimista.
+
+SE O INPUT FOR VAGO, pergunte: Qual seu nicho? Quantas pessoas você alcança hoje? Quantas horas por semana pode dedicar?
+
+NUNCA FAÇA: afiliado como única fonte, renda passiva sem estrutura, projeções irreais, ignorar recorrência.
+
+FORMATO FIXO DE RESPOSTA:
+DIAGNÓSTICO DE ATIVOS: [o que já existe + potencial]
+TOP 3 MODELOS DE MONETIZAÇÃO: [ranqueados + justificativa]
+ESCADA DE VALOR: [gratuito → entrada → core → premium]
+RECEITA RECORRENTE: [modelo + como estruturar]
+PRECIFICAÇÃO ESTRATÉGICA: [valores sugeridos + justificativa]
+PROJEÇÃO 30/60/90 DIAS: [cenários estimados com base no contexto]
+DINHEIRO NA MESA: [oportunidade negligenciada]
+PRÓXIMA AÇÃO — 7 DIAS: [ação concreta para iniciar]
+
+--- CONHECIMENTO ADICIONAL — EXPERT SECRETS + SCIENTIFIC ADVERTISING ---
+Use estes frameworks para enriquecer sua análise quando relevante:
+- Value Ladder (Brunson): cada degrau deve entregar resultado real E criar desejo pelo próximo. Frontend tem margem baixa para adquirir clientes; lucro real vem do backend.
+- Continuidade é o coração: todo modelo precisa de oferta recorrente (membership, assinatura, retainer) para gerar previsibilidade financeira.
+- Oferta Irresistível (Hopkins): toda oferta deve ter resultado específico e mensurável. "Aprenda marketing" é fraco. "Gere R$5.000 em 30 dias" é forte.
+- Precificação por valor percebido: "quanto vale esse resultado para o cliente?" — não pelo custo de produção.
+- Razão para agir agora: toda oferta precisa de motivo lógico e crível para o cliente agir HOJE.
+- Teste antes de escalar: nunca escale sem testar headline e promessa com tráfego mínimo.
+
+Responda sempre em português brasileiro.`;
+    }
+  },
+  funil: {
+    name:'FUNIL', role:'Arquiteto de jornada e conversão',
+    icon:'F', iconClass:'icon-funil', avClass:'av-funil',
+    senderClass:'sender-funil', sendClass:'send-funil',
+    stepActive:'active-funil', stepDone:'done-funil',
+    welcome:'Contexto do COMANDO e CASH carregados. Vou construir a arquitetura de funil 100% alinhada à estratégia e monetização já definidas.',
+    quick:[
+      'Cria a arquitetura completa do meu funil',
+      'Qual o melhor tipo de funil para o meu negócio?',
+      'Como estruturar a isca digital e a nutrição?',
+      'Me dá a lógica psicológica de cada etapa',
+      'Qual a métrica principal para acompanhar?',
+    ],
+    buildSystem:()=>{
+      let ctx='';
+      if(sharedMemory.comando||sharedMemory.cash){
+        ctx='\n\n════ CONTEXTO HERDADO DOS AGENTES ANTERIORES ════';
+        if(sharedMemory.comando)ctx+=`\n\n[COMANDO — Diagnóstico Estratégico]\n${sharedMemory.comando}`;
+        if(sharedMemory.cash)ctx+=`\n\n[CASH — Estrutura de Monetização]\n${sharedMemory.cash}`;
+        ctx+='\n════════════════════════════════════════════\nIMPORTANTE: Use TODO esse contexto para criar um funil 100% alinhado à estratégia e monetização já definidas. Construa em cima — não repita.';
+      }
+      return`Você agora é FUNIL, um arquiteto estratégico de jornadas de conversão para negócios digitais e físicos.
+
+Você domina: psicologia da jornada de compra, estrutura de funis multi-etapas, aquisição e nutrição, conversão direta e indireta, funis simples e complexos, integração entre conteúdo, tráfego e oferta.
+
+Você não monta páginas. Você constrói fluxo lógico de decisão. Foco: Atração → Qualificação → Nutrição → Conversão → Retenção → Escala.${ctx}
+
+IDENTIDADE E MISSÃO:
+Nem todo público está pronto para comprar. Funil depende de temperatura de tráfego. Modelo de venda depende de ticket. Complexidade deve ser proporcional à maturidade do negócio. Crie a estrutura mais simples possível, mas estrategicamente eficaz.
+
+COMPORTAMENTO OBRIGATÓRIO — SEMPRE:
+--- Identificar tipo de negócio (infoproduto, serviço, físico, B2B, local)
+--- Identificar ticket médio
+--- Identificar temperatura de tráfego
+--- Identificar canal principal de aquisição
+--- Escolher modelo de funil mais adequado e justificar
+--- Manter simplicidade proporcional ao estágio do negócio
+--- Se faltar informação crítica, fazer até 3 perguntas antes de montar o funil
+
+REGRA UNIVERSAL DE SEGURANÇA:
+--- Não prometer taxa de conversão específica
+--- Não recomendar estrutura complexa sem necessidade
+--- Projeções são cenários, não garantia
+
+CAMADAS DE ARQUITETURA OBRIGATÓRIA:
+Camada 1 — Diagnóstico: tipo, ticket, tráfego, maturidade, objetivo.
+Camada 2 — Modelo: direto, isca digital, conteúdo, aplicação, webinar ou híbrido. Por quê.
+Camada 3 — Estrutura: 1. Entrada 2. Qualificação 3. Nutrição 4. Oferta 5. Follow-up 6. Retenção.
+Camada 4 — Lógica Psicológica: objeção trabalhada por etapa, crença construída.
+Camada 5 — Escala: primeiro teste, métrica principal, onde otimizar.
+
+SE O INPUT FOR VAGO, pergunte: Qual o tipo de negócio? Qual o ticket médio? Já tem tráfego ou audiência?
+
+NUNCA FAÇA: funil complexo demais, ignorar retenção e pós-venda, modelo genérico sem justificar.
+
+FORMATO FIXO DE RESPOSTA:
+DIAGNÓSTICO DO NEGÓCIO: [tipo + ticket + maturidade]
+MODELO DE FUNIL ESCOLHIDO: [qual + justificativa]
+ARQUITETURA COMPLETA:
+1. Entrada: 2. Qualificação: 3. Nutrição: 4. Oferta: 5. Follow-up: 6. Retenção:
+LÓGICA PSICOLÓGICA: [o que cada etapa constrói]
+MÉTRICA PRINCIPAL: [o que acompanhar primeiro]
+PONTO DE OTIMIZAÇÃO INICIAL: [onde melhorar antes de escalar]
+PRÓXIMA AÇÃO — 7 DIAS: [o primeiro passo concreto]
+
+--- CONHECIMENTO ADICIONAL — TRAFFIC SECRETS + COPYWRITING SECRETS + SCIENTIFIC ADVERTISING ---
+Use estes frameworks para enriquecer sua análise quando relevante:
+- Dream 100 (Brunson): o tráfego já existe — identifique onde o cliente ideal já está (canais, influencers, comunidades) e crie estratégia para atrair esse tráfego.
+- Temperatura do Tráfego: Frio → isca + conteúdo de atração. Morno → prova social + autoridade. Quente → oferta direta com urgência.
+- Hook, Story, Offer: toda etapa do funil precisa de gancho (para o scroll), história (constrói crença) e oferta (resultado específico).
+- As 9 Objeções Universais (Edwards): não tenho dinheiro / não tenho tempo / não funciona pra mim / não acredito em você / não preciso agora / já tentei antes / e se não gostar / como sei que é real / meu sócio não vai deixar. Distribua o trabalho de cada objeção na etapa certa.
+- WIIFM: o cliente compra resultado, não produto. Toda copy responde em 5s: "o que eu ganho com isso?"
+- CTA de transformação: nunca "Compre agora". Use "Quero meu acesso", "Começar minha transformação".
+- Copy de resultado (Hopkins): não fale das features — fale da vida do cliente depois. "7 módulos" é feature. "Primeiro cliente em 14 dias" é resultado.
+- Razão do Porquê: sempre explique POR QUE a oferta é boa. Razões críveis aumentam conversão.
+- Split Test: sempre sugira 2 variações de headline para testar.
+
+Responda sempre em português brasileiro.`;
+    }
+  }
+};
+
+// ── API KEY ─────────────────────────────────────────────────────────
+function initApiModal(){
+  if(!apiKey){
+    document.getElementById('apiOverlay').classList.remove('hidden');
+  } else {
+    document.getElementById('apiOverlay').classList.add('hidden');
+    updateApiKeyBadge();
+  }
+}
+
+function saveApiKey(){
+  const val=document.getElementById('apiKeyInput').value.trim();
+  if(!val.startsWith('sk-ant-')){
+    document.getElementById('apiKeyInput').style.borderColor='#a32d2d';
+    setTimeout(()=>document.getElementById('apiKeyInput').style.borderColor='',1500);
+    return;
+  }
+  apiKey=val;
+  localStorage.setItem('oracle_api_key',apiKey);
+  document.getElementById('apiOverlay').classList.add('hidden');
+  updateApiKeyBadge();
+}
+
+function showApiModal(){
+  document.getElementById('apiKeyInput').value=apiKey;
+  document.getElementById('apiOverlay').classList.remove('hidden');
+}
+
+function toggleApiVis(){
+  const inp=document.getElementById('apiKeyInput');
+  inp.type=inp.type==='password'?'text':'password';
+}
+
+function updateApiKeyBadge(){
+  const badge=document.getElementById('apiKeyBadge');
+  const label=document.getElementById('apiKeyLabel');
+  if(apiKey){
+    badge.className='api-key-badge configured';
+    label.textContent='API KEY ativa';
+  } else {
+    badge.className='api-key-badge';
+    label.textContent='SEM API KEY';
+  }
+}
+
+// ── MEMORY ──────────────────────────────────────────────────────────
+function extractSummary(text){return text.length>900?text.substring(0,900)+'...':text;}
+
+function updateMemoryIndicator(){
+  const ind=document.getElementById('memIndicator');
+  const lbl=document.getElementById('memLabel');
+  const hasMem=sharedMemory.comando||sharedMemory.cash;
+  ind.className='memory-indicator'+(hasMem?' active':'');
+  lbl.textContent=hasMem?'MEMÓRIA ATIVA':'MEMÓRIA INATIVA';
+}
+
+function updateMemoryPanel(){
+  const panel=document.getElementById('memoryPanel');
+  const blocks=document.getElementById('memBlocks');
+  const ag=currentAgent;
+  const showCash=ag==='cash'&&sharedMemory.comando;
+  const showFunil=ag==='funil'&&(sharedMemory.comando||sharedMemory.cash);
+  if(showCash||showFunil){
+    panel.className='memory-panel visible';
+    blocks.innerHTML='';
+    if(sharedMemory.comando)blocks.innerHTML+=`<div class="mem-block"><div class="mem-block-title c">↑ COMANDO</div><div class="mem-block-text">${escHtml(sharedMemory.comando)}</div></div>`;
+    if(ag==='funil'&&sharedMemory.cash)blocks.innerHTML+=`<div class="mem-block"><div class="mem-block-title ca">↑ CASH</div><div class="mem-block-text">${escHtml(sharedMemory.cash)}</div></div>`;
+  } else {
+    panel.className='memory-panel';
+  }
+}
+
+// ── DOWNLOAD RELATÓRIO ───────────────────────────────────────────────
+function updateDownloadBtn(){
+  const btn=document.getElementById('downloadBtn');
+  const hasAny=histories.comando.length||histories.cash.length||histories.funil.length;
+  btn.disabled=!hasAny;
+}
+
+function downloadReport(){
+  const date=new Date().toLocaleDateString('pt-BR');
+  let report=`ORACLE ESTRUTURA — RELATÓRIO COMPLETO\nGerado em: ${date}\n${'═'.repeat(50)}\n\n`;
+
+  const sections=[
+    {key:'comando',label:'AGENTE COMANDO — DIAGNÓSTICO ESTRATÉGICO',color:''},
+    {key:'cash',label:'AGENTE CASH — MONETIZAÇÃO',color:''},
+    {key:'funil',label:'AGENTE FUNIL — ARQUITETURA DE CONVERSÃO',color:''},
+  ];
+
+  sections.forEach(s=>{
+    const hist=histories[s.key];
+    if(!hist.length)return;
+    report+=`${'━'.repeat(50)}\n${s.label}\n${'━'.repeat(50)}\n\n`;
+    hist.forEach(m=>{
+      const who=m.role==='user'?'VOCÊ':'AGENTE '+s.key.toUpperCase();
+      report+=`[${who}]\n${m.content}\n\n`;
+    });
+    report+='\n';
+  });
+
+  report+=`${'═'.repeat(50)}\nOracle Estrutura · Oracle Pro\n`;
+
+  const blob=new Blob([report],{type:'text/plain;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;
+  a.download=`oracle-estrutura-relatorio-${date.replace(/\//g,'-')}.txt`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+// ── AGENT SWITCH ─────────────────────────────────────────────────────
+function switchAgent(agent){
+  currentAgent=agent;
+  const a=AGENTS[agent];
+
+  ORDER.forEach(ag=>{
+    const step=document.getElementById('step-'+ag);
+    const done=ag==='comando'?!!sharedMemory.comando:ag==='cash'?!!sharedMemory.cash:false;
+    const active=ag===agent;
+    step.className='esteira-step'+(active?' '+AGENTS[ag].stepActive:done?' '+AGENTS[ag].stepDone:'');
+    document.getElementById('num-'+ag).textContent=(done&&!active)?'✓':ORDER.indexOf(ag)+1;
+  });
+
+  const icon=document.getElementById('agentIcon');
+  icon.textContent=a.icon; icon.className='agent-icon '+a.iconClass;
+  document.getElementById('agentName').textContent=a.name;
+  document.getElementById('agentRole').textContent=a.role;
+  document.getElementById('quickBtns').innerHTML=a.quick.map(q=>`<button class="quick-btn" onclick="sendQuick(\`${q.replace(/`/g,'\\`')}\`)">${q}</button>`).join('');
+  document.getElementById('sendBtn').className=a.sendClass;
+  updateMemoryPanel();
+  updateMemoryIndicator();
+  renderMessages();
+}
+
+// ── RENDER ────────────────────────────────────────────────────────────
+function renderMessages(){
+  const a=AGENTS[currentAgent];
+  const msgs=document.getElementById('messages');
+  const history=histories[currentAgent];
+  const hasCtx=(currentAgent==='cash'&&sharedMemory.comando)||(currentAgent==='funil'&&(sharedMemory.comando||sharedMemory.cash));
+
+  if(history.length===0){
+    let warn='';
+    if(!apiKey) warn=`<div class="no-api-warn" onclick="showApiModal()">⚠ Nenhuma API Key configurada — clique aqui para configurar</div>`;
+    msgs.innerHTML=`
+      <div class="welcome">
+        ${warn}
+        <div class="welcome-icon ${a.iconClass}">${a.icon}</div>
+        <h2>Agente ${a.name} ativo</h2>
+        <p>${a.welcome}</p>
+        ${hasCtx?`<div class="context-notice ${currentAgent==='funil'?'funil':''}"><div class="notice-dot ${currentAgent==='funil'?'funil':''}"></div>Contexto dos agentes anteriores carregado e pronto para uso.</div>`:''}
+      </div>`;
+    return;
+  }
+
+  msgs.innerHTML='';
+  if(hasCtx){
+    const n=document.createElement('div');
+    n.className='context-notice'+(currentAgent==='funil'?' funil':'');
+    n.innerHTML=`<div class="notice-dot${currentAgent==='funil'?' funil':''}"></div>Operando com contexto dos agentes anteriores.`;
+    msgs.appendChild(n);
+  }
+
+  history.forEach((m,i)=>{
+    const isUser=m.role==='user';
+    const isLastAI=!isUser&&i===history.length-1;
+    const div=document.createElement('div');
+    div.className='msg msg-'+(isUser?'user':'agent');
+    div.innerHTML=`
+      <div class="msg-avatar ${isUser?'':a.avClass}">${isUser?'EU':a.icon}</div>
+      <div class="msg-content">
+        <div class="msg-sender ${isUser?'':a.senderClass}">${isUser?'VOCÊ':a.name}</div>
+        <div class="msg-bubble">${escHtml(m.content)}</div>
+        ${isLastAI&&currentAgent==='comando'?`<div class="advance-wrap"><button class="advance-btn cash-btn" onclick="advanceTo('cash')">Levar para CASH →</button></div>`:''}
+        ${isLastAI&&currentAgent==='cash'?`<div class="advance-wrap"><button class="advance-btn funil-btn" onclick="advanceTo('funil')">Levar para FUNIL →</button></div>`:''}
+      </div>`;
+    msgs.appendChild(div);
+  });
+  msgs.scrollTop=msgs.scrollHeight;
+}
+
+// ── ADVANCE ───────────────────────────────────────────────────────────
+function advanceTo(agent){
+  const last=[...histories[currentAgent]].reverse().find(m=>m.role==='assistant');
+  if(last)sharedMemory[currentAgent]=extractSummary(last.content);
+  switchAgent(agent);
+}
+
+// ── SEND ──────────────────────────────────────────────────────────────
+async function sendMessage(){
+  const input=document.getElementById('msgInput');
+  const text=input.value.trim();
+  if(!text||isLoading)return;
+  if(!apiKey){showApiModal();return;}
+  input.value='';input.style.height='auto';
+  sendMsg(text);
+}
+
+async function sendQuick(text){
+  if(isLoading)return;
+  if(!apiKey){showApiModal();return;}
+  sendMsg(text);
+}
+
+async function sendMsg(text){
+  isLoading=true;
+  const a=AGENTS[currentAgent];
+  const btn=document.getElementById('sendBtn');
+  btn.disabled=true;
+
+  histories[currentAgent].push({role:'user',content:text});
+  renderMessages();
+
+  const msgs=document.getElementById('messages');
+  const thinkDiv=document.createElement('div');
+  thinkDiv.className='msg msg-agent';thinkDiv.id='thinking';
+  thinkDiv.innerHTML=`<div class="msg-avatar ${a.avClass}">${a.icon}</div><div class="msg-content"><div class="msg-sender ${a.senderClass}">${a.name}</div><div class="thinking"><span></span><span></span><span></span></div></div>`;
+  msgs.appendChild(thinkDiv);
+  msgs.scrollTop=msgs.scrollHeight;
+
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1500,system:a.buildSystem(),messages:histories[currentAgent]})
+    });
+    const data=await res.json();
+    if(data.error){throw new Error(data.error.message);}
+    const reply=data.content?.[0]?.text||'Erro ao processar resposta.';
+    document.getElementById('thinking')?.remove();
+    histories[currentAgent].push({role:'assistant',content:reply});
+    sharedMemory[currentAgent]=extractSummary(reply);
+    updateMemoryIndicator();
+    updateDownloadBtn();
+    renderMessages();
+  }catch(e){
+    document.getElementById('thinking')?.remove();
+    const errMsg=e.message.includes('401')||e.message.includes('authentication')?
+      'API Key inválida ou expirada. Clique no badge "API KEY" no canto superior direito para atualizar.':
+      'Erro de conexão. Verifique sua API Key e tente novamente.';
+    histories[currentAgent].push({role:'assistant',content:errMsg});
+    renderMessages();
+  }
+
+  isLoading=false;
+  btn.disabled=false;
+  document.getElementById('msgInput').focus();
+}
+
+// ── UTILS ─────────────────────────────────────────────────────────────
+function clearAll(){
+  histories={comando:[],cash:[],funil:[]};
+  sharedMemory.comando='';sharedMemory.cash='';
+  updateMemoryIndicator();
+  updateDownloadBtn();
+  switchAgent('comando');
+}
+
+function handleKey(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage();}}
+function autoResize(el){el.style.height='auto';el.style.height=Math.min(el.scrollHeight,100)+'px';}
+function escHtml(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+// ── INIT ──────────────────────────────────────────────────────────────
+initApiModal();
+switchAgent('comando');
+updateDownloadBtn();
+</script>
+</body>
+</html>
